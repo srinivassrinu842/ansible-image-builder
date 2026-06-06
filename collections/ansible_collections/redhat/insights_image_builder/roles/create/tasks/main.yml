@@ -1,0 +1,122 @@
+---
+# Creation/Trigger tasks inside redhat.insights_image_builder.create
+
+- name: Create action validator
+  ansible.builtin.fail:
+    msg: "Invalid or missing create_action. Select 'compose', 'compose_from_blueprint', 'create_blueprint', or 'blueprint_lifecycle'."
+  when: create_action not in ['compose', 'compose_from_blueprint', 'create_blueprint', 'blueprint_lifecycle']
+
+# SUB-TASK: RAW COMPOSE BUILD (NO PRE-SAVED BLUEPRINT)
+- name: Load definitions if definitions_file is provided
+  ansible.builtin.include_vars:
+    file: "{{ definitions_file }}"
+  when: create_action in ['compose', 'blueprint_lifecycle'] and definitions_file is defined and definitions_file | length > 0
+
+- name: Normalize single or multi-build configurations
+  ansible.builtin.set_fact:
+    normalized_images: >-
+      {%- set list = [] -%}
+      {%- if images is defined -%}
+        {%- for item in images -%}
+          {%- set upload_type = item.upload_request.type | default('aws.s3') if item.upload_request is defined else 'aws.s3' -%}
+          {%- set upload_options = item.upload_request.options | default({}) if item.upload_request is defined else {} -%}
+          {%- set _ = list.append({
+            'name': item.name,
+            'distribution': item.distribution,
+            'architecture': item.architecture | default('x86_64'),
+            'customizations': item.customizations | default({}),
+            'formats_list': [{
+              'name': item.name,
+              'type': item.image_type,
+              'upload_request': {
+                'type': upload_type,
+                'options': upload_options
+              }
+            }]
+          }) -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {{- list -}}
+  when: create_action in ['compose', 'blueprint_lifecycle']
+
+- name: Fail if no image configurations are defined
+  ansible.builtin.fail:
+    msg: "No active images defined. Please define an 'images' list in group_vars/all/vars.yml or pass a definitions_file."
+  when: create_action in ['compose', 'blueprint_lifecycle'] and (images is not defined or images | length == 0)
+
+- name: Trigger OS Image Composes in loop
+  ansible.builtin.include_tasks: compose_item.yml
+  loop: "{{ normalized_images }}"
+  loop_control:
+    loop_var: outer_item
+    label: "{{ outer_item.name }}"
+  when: create_action == 'compose'
+
+# SUB-TASK: COMPOSE FROM BLUEPRINT UUID
+- name: Ensure blueprint UUID is provided
+  ansible.builtin.fail:
+    msg: "Please provide a target_blueprint_uuid variable."
+  when: create_action == 'compose_from_blueprint' and target_blueprint_uuid | length == 0
+
+- name: Trigger compose from blueprint UUID
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ target_blueprint_uuid }}/compose"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body: "{{ {'image_types': target_image_type.split(',') | map('trim') | list} if (target_image_type is defined and target_image_type | length > 0) else {} }}"
+    status_code: 201
+  register: blueprint_compose_response
+  when: create_action == 'compose_from_blueprint'
+
+- name: Display blueprint compose build details
+  ansible.builtin.debug:
+    msg: "Started build from blueprint {{ target_blueprint_uuid }}. Compose ID: {{ item.id }}"
+  loop: "{{ blueprint_compose_response.json }}"
+  loop_control:
+    label: "{{ item.id }}"
+  when: create_action == 'compose_from_blueprint' and blueprint_compose_response.json is defined
+
+# SUB-TASK: CREATE SAVED BLUEPRINT
+- name: Ensure blueprint name is provided
+  ansible.builtin.fail:
+    msg: "Please provide a target_blueprint_name variable when creating a blueprint."
+  when: create_action == 'create_blueprint' and (target_blueprint_name is not defined or target_blueprint_name | length == 0)
+
+- name: Create saved blueprint in Console
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      name: "{{ target_blueprint_name }}"
+      description: "{{ target_blueprint_description | default('Created via Ansible') }}"
+      distribution: "{{ image_distribution }}"
+      image_requests:
+        - architecture: "{{ image_architecture | default('x86_64') }}"
+          image_type: "{{ image_formats[0].type | default('guest-image') }}"
+          upload_request:
+            type: "{{ image_formats[0].upload_type | default('aws.s3') }}"
+            options: "{{ image_formats[0].upload_options | default({}) }}"
+      customizations: "{{ image_customizations | default({}) }}"
+    status_code: 201
+  register: blueprint_creation_response
+  when: create_action == 'create_blueprint'
+
+- name: Display created blueprint details
+  ansible.builtin.debug:
+    msg: "Successfully created/saved blueprint '{{ target_blueprint_name }}'. Blueprint UUID: {{ blueprint_creation_response.json.id }}"
+  when: create_action == 'create_blueprint' and blueprint_creation_response.json is defined
+
+- name: Create Saved Blueprint, Trigger Build and Download in loop
+  ansible.builtin.include_tasks: blueprint_lifecycle_item.yml
+  loop: "{{ normalized_images }}"
+  loop_control:
+    loop_var: outer_item
+    label: "{{ outer_item.name }}"
+  when: create_action == 'blueprint_lifecycle'

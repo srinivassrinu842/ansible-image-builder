@@ -1,0 +1,16 @@
+### Galaxy packaging metadata for redhat.insights_image_builder Collection
+namespace: redhat
+name: insights_image_builder
+version: 1.0.0
+readme: README.md
+authors:
+  - Red Hat Ansible Community
+description: Standard collection to orchestrate Red Hat Insights Image Builder services and builds
+license: Apache-2.0
+tags:
+  - redhat
+  - insights
+  - image_builder
+  - osbuild
+  - rhel
+dependencies: {}

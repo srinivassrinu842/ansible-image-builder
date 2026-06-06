@@ -1,0 +1,112 @@
+---
+# Downloading tasks inside redhat.insights_image_builder.download
+
+- name: Download action validator
+  ansible.builtin.fail:
+    msg: "Invalid or missing download_action. Select 'poll', 'download', or 'blueprint'."
+  when: download_action not in ['poll', 'download', 'blueprint']
+
+# SUB-TASK: POLL STATUS
+- name: Reset compose finished status
+  ansible.builtin.set_fact:
+    compose_finished: false
+    last_poll_response: {}
+  when: download_action == 'poll'
+
+- name: Poll compose status in chunks of 5 minutes to prevent token timeout
+  ansible.builtin.include_tasks: poll_tasks.yml
+  loop: "{{ range(1, 13) | list }}"
+  loop_control:
+    loop_var: chunk_index
+    label: "Chunk {{ chunk_index }}"
+  when: download_action == 'poll' and not compose_finished
+
+- name: Report build result
+  ansible.builtin.debug:
+    msg: "Build for {{ target_compose_uuid }} finished with status: {{ last_poll_response.json.image_status.status }}"
+  when: download_action == 'poll' and compose_finished
+
+- name: Fail task if build failed
+  ansible.builtin.fail:
+    msg: "Compose build {{ target_compose_uuid }} failed or timed out!"
+  when: download_action == 'poll' and (not compose_finished or last_poll_response.json.image_status.status == 'failure')
+
+- name: Set download URL fact
+  ansible.builtin.set_fact:
+    download_url: "{{ last_poll_response.json.image_status.upload_status.options.url | default('') }}"
+  when: download_action == 'poll' and compose_finished and last_poll_response.json.image_status.status == 'success'
+
+# SUB-TASK: DOWNLOAD IMAGE
+- name: Get compose status for downloading
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ target_compose_uuid }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: compose_details_response
+  when: download_action == 'download'
+
+- name: Set download URL if build succeeded
+  ansible.builtin.set_fact:
+    download_url: "{{ compose_details_response.json.image_status.upload_status.options.url | default('') }}"
+  when: download_action == 'download' and compose_details_response.json.image_status.status == 'success'
+
+- name: Create download directory
+  ansible.builtin.file:
+    path: "{{ download_destination }}"
+    state: directory
+    mode: '0755'
+  when: download_url is defined and download_url | length > 0
+
+- name: Determine dynamic file name and extension
+  ansible.builtin.set_fact:
+    resolved_image_name: >-
+      {%- set raw_name = compose_details_response.json.image_name | default(compose_details_response.json.request.image_name | default('rhel-custom')) -%}
+      {{- raw_name | replace(' ', '-') | replace('/', '-') | trim -}}
+    resolved_image_ext: >-
+      {%- set raw_format = target_image_type if (target_image_type is defined and target_image_type | length > 0) else (compose_details_response.json.request.image_requests[0].image_type | default('guest-image')) -%}
+      {%- set ext = 'iso' if raw_format == 'image-installer' else ('qcow2' if raw_format == 'guest-image' else ('vmdk' if raw_format == 'vsphere' else raw_format)) -%}
+      {{- ext | trim -}}
+
+- name: Download built artifact
+  ansible.builtin.get_url:
+    url: "{{ download_url }}"
+    dest: "{{ download_destination }}/{{ resolved_image_name }}-{{ target_compose_uuid }}.{{ resolved_image_ext }}"
+    mode: '0644'
+  when: download_url is defined and download_url | length > 0
+
+- name: Report download status if skipped
+  ansible.builtin.debug:
+    msg: "Download skipped. Either the build has not succeeded yet, or there is no download URL available."
+  when: download_action == 'download' and (download_url is not defined or download_url | length == 0)
+
+# SUB-TASK: DOWNLOAD BLUEPRINT CONFIG
+- name: Ensure blueprint UUID is provided
+  ansible.builtin.fail:
+    msg: "Please provide a target_blueprint_uuid variable."
+  when: download_action == 'blueprint' and (target_blueprint_uuid is not defined or target_blueprint_uuid | length == 0)
+
+- name: Fetch blueprint details from API
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ target_blueprint_uuid }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: blueprint_details_response
+  when: download_action == 'blueprint'
+
+- name: Create download directory for blueprint
+  ansible.builtin.file:
+    path: "{{ download_destination }}"
+    state: directory
+    mode: '0755'
+  when: download_action == 'blueprint'
+
+- name: Save blueprint JSON to local file
+  ansible.builtin.copy:
+    content: "{{ blueprint_details_response.json | to_nice_json }}"
+    dest: "{{ download_destination }}/blueprint-{{ blueprint_details_response.json.name | replace(' ', '-') }}-{{ target_blueprint_uuid }}.json"
+    mode: '0644'
+  when: download_action == 'blueprint'

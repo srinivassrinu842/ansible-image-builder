@@ -1,0 +1,5 @@
+---
+# Defaults for auth role
+rhsm_offline_token: ""
+rhsm_client_id: ""
+rhsm_client_secret: ""

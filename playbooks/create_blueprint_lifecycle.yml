@@ -1,0 +1,57 @@
+---
+# ==============================================================================
+# CREATE BLUEPRINT, TRIGGER BUILD AND DOWNLOAD LIFECYCLE PLAYBOOK
+# ==============================================================================
+# This playbook automates the entire lifecycle of a saved blueprint using declarative
+# image definition files:
+# 1. Creates and saves a new blueprint spec on the Console platform.
+# 2. Triggers a new image compose run from the newly saved blueprint.
+# 3. Polls the build status until it completes.
+# 4. Downloads the resulting image to the local downloads directory.
+#
+# Usage:
+#   ansible-playbook create_blueprint_lifecycle.yml \
+#     -e "definitions_file=examples/definitions/standard.yml" \
+#     --ask-vault-pass
+#
+
+- name: Create Saved Blueprint, Trigger Build and Download Lifecycle
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Optional path to a definitions YAML file for multi-builds
+    definitions_file: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Create Blueprints and Trigger Composes
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.create
+      vars:
+        create_action: "blueprint_lifecycle"
+
+    - name: Poll Build Progress
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "poll"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ active_composes }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      when: active_composes is defined and active_composes | length > 0
+
+    - name: Download Completed Images
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "download"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ active_composes }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      when: active_composes is defined and active_composes | length > 0

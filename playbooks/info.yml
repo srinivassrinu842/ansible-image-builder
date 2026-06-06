@@ -1,0 +1,15 @@
+---
+- name: Query Supported Distributions on Image Builder
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Fetch Distributions
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.list
+      vars:
+        list_action: "distributions"

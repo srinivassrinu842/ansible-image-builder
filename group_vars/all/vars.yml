@@ -1,0 +1,164 @@
+---
+# ==============================================================================
+# RED HAT INSIGHTS IMAGE BUILDER CONFIGURATION PROFILE
+# ==============================================================================
+#
+# Configure your target image builds below using the standardized images list format.
+# You can define one or multiple images to build.
+#
+
+# ------------------------------------------------------------------------------
+# PROFILE 1: STANDARD LOCAL DOWNLOAD IMAGES (Active by default)
+# ------------------------------------------------------------------------------
+# Purpose: Build custom images that you can poll and download locally as files.
+# Target: aws.s3 upload (temporary S3 bucket managed by Red Hat for downloads).
+#
+images:
+  - name: local-standard-qcow2
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "guest-image"
+    upload_request:
+      type: "aws.s3"
+      options: {}
+    customizations:
+      timezone:
+        timezone: "Asia/Dubai"
+      users:
+        - name: "admin"
+          groups:
+            - "wheel"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+
+  - name: local-standard-iso
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "image-installer"
+    upload_request:
+      type: "aws.s3"
+      options: {}
+    customizations:
+      timezone:
+        timezone: "Asia/Dubai"
+      users:
+        - name: "admin"
+          groups:
+            - "wheel"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+
+  - name: local-standard-vmdk
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "vsphere"
+    upload_request:
+      type: "aws.s3"
+      options: {}
+    customizations:
+      timezone:
+        timezone: "Asia/Dubai"
+      users:
+        - name: "admin"
+          groups:
+            - "wheel"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+
+
+# ------------------------------------------------------------------------------
+# PROFILE 2: AMAZON WEB SERVICES (AWS) EC2 AMI TARGET (Commented Out Example)
+# ------------------------------------------------------------------------------
+# Purpose: Build a custom AWS AMI and automatically share it with your AWS Account.
+# Target: aws upload type.
+#
+# images:
+#   - name: aws-ami-shared
+#     distribution: "rhel-94"
+#     architecture: "x86_64"
+#     image_type: "ami"
+#     upload_request:
+#       type: "aws"
+#       options:
+#         share_with_accounts:
+#           - "123456789012"  # Replace with your 12-digit AWS Account ID
+#     customizations:
+#       timezone:
+#         timezone: "UTC"
+#       packages:
+#         - "awscli"
+#         - "chrony"
+#       services:
+#         enabled:
+#           - "chronyd"
+#       users:
+#         - name: "ec2-user"
+#           groups:
+#             - "wheel"
+#           ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj..."
+
+
+# ------------------------------------------------------------------------------
+# PROFILE 3: MICROSOFT AZURE CLOUD VHD TARGET (Commented Out Example)
+# ------------------------------------------------------------------------------
+# Purpose: Build a custom VHD image and push it to your Azure Resource Group.
+# Target: azure upload type.
+#
+# images:
+#   - name: azure-shared-vhd
+#     distribution: "rhel-94"
+#     architecture: "x86_64"
+#     image_type: "vhd"
+#     upload_request:
+#       type: "azure"
+#       options:
+#         tenant_id: "00000000-0000-0000-0000-000000000000"       # Replace with Azure Tenant ID
+#         subscription_id: "00000000-0000-0000-0000-000000000000" # Replace with Azure Subscription ID
+#         resource_group: "my-azure-image-resource-group"          # Replace with target Azure Resource Group
+#         hyper_v_generation: "V2"                                 # V1 or V2
+#     customizations:
+#       subscription:
+#         organization: 12345678                                     # Red Hat Org ID
+#         activation_key: "my-azure-activation-key"                  # Red Hat Subscription Key
+#         server_url: "subscription.rhsm.redhat.com"
+#         base_url: "https://cdn.redhat.com"
+#         insights: true
+#       timezone:
+#         timezone: "Europe/London"
+#       packages:
+#         - "walinuxagent"                                           # Required for Azure provisioning
+#       services:
+#         enabled:
+#           - "waagent"
+
+
+# ------------------------------------------------------------------------------
+# PROFILE 4: GOOGLE CLOUD PLATFORM (GCP) IMAGE TARGET (Commented Out Example)
+# ------------------------------------------------------------------------------
+# Purpose: Build a custom GCP compute image and share it with Google accounts.
+# Target: gcp upload type.
+#
+# images:
+#   - name: gcp-shared-image
+#     distribution: "rhel-9.4"
+#     architecture: "x86_64"
+#     image_type: "gcp"
+#     upload_request:
+#       type: "gcp"
+#       options:
+#         share_with_accounts:
+#           - "user:my-gcp-user@gmail.com"                         # Share with Gmail user
+#           - "group:my-gcp-group@googlegroups.com"                # Share with Google Group
+#           - "serviceAccount:my-sa@my-project.iam.gserviceaccount.com" # Share with Service Account
+#     customizations:
+#       timezone:
+#         timezone: "US/Eastern"
+#       packages:
+#         - "google-compute-engine"
+#         - "google-osconfig-agent"
+#       services:
+#         enabled:
+#           - "google-osconfig-agent"
+
+
+# ==============================================================================
+# GLOBAL COMMON PATHS & PARAMETERS
+# ==============================================================================
+download_destination: "/Users/sreenichenna/.gemini/antigravity/scratch/ansible-image-builder/downloads"

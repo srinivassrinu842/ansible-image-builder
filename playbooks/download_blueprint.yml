@@ -1,0 +1,32 @@
+---
+# ==============================================================================
+# DOWNLOAD BLUEPRINT CONFIGURATION PLAYBOOK
+# ==============================================================================
+# This playbook fetches the complete JSON definition of a saved blueprint
+# from the Red Hat Insights Image Builder API and saves it locally.
+#
+# Usage:
+#   ansible-playbook download_blueprint.yml \
+#     -e "blueprint_uuid=175229f3-cfed-4fbe-a7f1-b30c760d2755" \
+#     --ask-vault-pass
+#
+
+- name: Download Saved Blueprint Configuration
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Target blueprint UUID to fetch
+    blueprint_uuid: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Download Blueprint Config JSON
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "blueprint"
+        target_blueprint_uuid: "{{ blueprint_uuid }}"

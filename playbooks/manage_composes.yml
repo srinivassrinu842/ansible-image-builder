@@ -1,0 +1,41 @@
+---
+- name: Manage Compose History on Image Builder
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Action options: list_composes, delete_compose, cleanup_composes
+    # To delete: ansible-playbook manage_composes.yml -e "action=delete_compose compose_uuid=<UUID>"
+    # To cleanup failed: ansible-playbook manage_composes.yml -e "action=cleanup_composes"
+    # To cleanup all: ansible-playbook manage_composes.yml -e "action=cleanup_composes filter=all"
+    action: "list_composes"
+    compose_uuid: ""
+    filter: "failed"
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: List Recent Build Composes
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.list
+      vars:
+        list_action: "composes"
+      when: action == 'list_composes'
+
+    - name: Delete Specific Compose Run
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.delete
+      vars:
+        delete_action: "compose"
+        target_compose_uuid: "{{ compose_uuid }}"
+      when: action == 'delete_compose'
+
+    - name: Clean Up History
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.delete
+      vars:
+        delete_action: "cleanup"
+        cleanup_filter: "{{ filter }}"
+      when: action == 'cleanup_composes'

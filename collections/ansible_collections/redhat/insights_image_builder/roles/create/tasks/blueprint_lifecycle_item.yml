@@ -1,0 +1,48 @@
+---
+# Task file to handle saving blueprint and triggering compose for a single normalized image
+
+- name: Create saved blueprint in Console
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      name: "{{ outer_item.name }}"
+      description: "Automated blueprint for {{ outer_item.name }}"
+      distribution: "{{ outer_item.distribution }}"
+      image_requests:
+        - architecture: "{{ outer_item.architecture }}"
+          image_type: "{{ outer_item.formats_list[0].type }}"
+          upload_request:
+            type: "{{ outer_item.formats_list[0].upload_request.type | default('aws.s3') }}"
+            options: "{{ outer_item.formats_list[0].upload_request.options | default({}) }}"
+      customizations: "{{ outer_item.customizations }}"
+    status_code: 201
+  register: blueprint_creation_response
+
+- name: Display created blueprint details
+  ansible.builtin.debug:
+    msg: "Successfully created/saved blueprint '{{ outer_item.name }}'. Blueprint UUID: {{ blueprint_creation_response.json.id }}"
+
+- name: Trigger Build compose from newly saved Blueprint
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ blueprint_creation_response.json.id }}/compose"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body: {}
+    status_code: 201
+  register: blueprint_compose_response
+
+- name: Store and display triggered compose IDs
+  ansible.builtin.set_fact:
+    active_composes: "{{ active_composes | default([]) + [{ 'id': item.id, 'format': outer_item.formats_list[0].type, 'name': outer_item.name }] }}"
+  loop: "{{ blueprint_compose_response.json }}"
+  loop_control:
+    label: "{{ item.id }}"
+  when: blueprint_compose_response.json is defined

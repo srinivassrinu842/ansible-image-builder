@@ -1,0 +1,38 @@
+---
+- name: Manage Blueprints on Image Builder
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Action options: list_blueprints, delete_blueprint, cleanup_blueprints
+    # To delete: ansible-playbook manage_blueprints.yml -e "action=delete_blueprint blueprint_uuid=<UUID>"
+    # To cleanup all: ansible-playbook manage_blueprints.yml -e "action=cleanup_blueprints"
+    action: "list_blueprints"
+    blueprint_uuid: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: List Saved Blueprints
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.list
+      vars:
+        list_action: "blueprints"
+      when: action in ['blueprints', 'list_blueprints']
+
+    - name: Delete Specific Blueprint
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.delete
+      vars:
+        delete_action: "blueprint"
+        target_blueprint_uuid: "{{ blueprint_uuid }}"
+      when: action == 'delete_blueprint'
+
+    - name: Clean Up Blueprints
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.delete
+      vars:
+        delete_action: "cleanup_blueprints"
+      when: action == 'cleanup_blueprints'

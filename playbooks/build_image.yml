@@ -1,0 +1,41 @@
+---
+- name: Orchestrate RHEL Image Build Lifecycle (Trigger, Poll, Download)
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Optional path to a definitions YAML file for multi-builds
+    definitions_file: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Trigger OS Image Composes
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.create
+      vars:
+        create_action: "compose"
+
+    - name: Poll Build Progress
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "poll"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ active_composes }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      when: active_composes is defined and active_composes | length > 0
+
+    - name: Download Completed Images
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "download"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ active_composes }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      when: active_composes is defined and active_composes | length > 0

@@ -1,0 +1,144 @@
+---
+# Deletion/Cleanup tasks inside redhat.insights_image_builder.delete
+
+- name: Delete action validator
+  ansible.builtin.fail:
+    msg: "Invalid or missing delete_action. Select 'blueprint', 'compose', 'cleanup', or 'cleanup_blueprints'."
+  when: delete_action not in ['blueprint', 'compose', 'cleanup', 'cleanup_blueprints']
+
+# SUB-TASK: DELETE BLUEPRINT
+- name: Ensure target_blueprint_uuid is provided
+  ansible.builtin.fail:
+    msg: "Please provide a target_blueprint_uuid variable."
+  when: delete_action == 'blueprint' and target_blueprint_uuid | length == 0
+
+- name: Delete blueprint from API
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ target_blueprint_uuid }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: [200, 202, 204]
+  when: delete_action == 'blueprint'
+
+- name: Confirm blueprint deletion
+  ansible.builtin.debug:
+    msg: "Blueprint {{ target_blueprint_uuid }} has been successfully deleted."
+  when: delete_action == 'blueprint'
+
+# SUB-TASK: DELETE COMPOSE
+- name: Ensure target_compose_uuid is provided
+  ansible.builtin.fail:
+    msg: "Please provide a target_compose_uuid variable."
+  when: delete_action == 'compose' and target_compose_uuid | length == 0
+
+- name: Delete compose run from API
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ target_compose_uuid }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: [200, 202, 204]
+  when: delete_action == 'compose'
+
+- name: Confirm compose deletion
+  ansible.builtin.debug:
+    msg: "Compose run {{ target_compose_uuid }} has been successfully deleted/removed."
+  when: delete_action == 'compose'
+
+# SUB-TASK: CLEAN UP COMPOSES
+- name: Fetch recent composes
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: composes_response
+  when: delete_action == 'cleanup'
+
+- name: Fetch status details for recent composes
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ item.id }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  loop: "{{ composes_response.json.data }}"
+  register: compose_details_results
+  when: delete_action == 'cleanup' and cleanup_filter == 'failed'
+
+- name: Identify failed compose IDs to clean up
+  ansible.builtin.set_fact:
+    composes_to_delete: >-
+      {{ compose_details_results.results 
+         | selectattr('json.image_status.status', 'defined') 
+         | selectattr('json.image_status.status', 'equalto', 'failure') 
+         | map(attribute='item.id') 
+         | list }}
+  when: delete_action == 'cleanup' and cleanup_filter == 'failed'
+
+- name: Identify all compose IDs for full cleanup
+  ansible.builtin.set_fact:
+    composes_to_delete: "{{ composes_response.json.data | map(attribute='id') | list }}"
+  when: delete_action == 'cleanup' and cleanup_filter == 'all'
+
+- name: Display cleanup plan
+  ansible.builtin.debug:
+    msg: "Found {{ composes_to_delete | length }} compose runs to delete (Filter: {{ cleanup_filter }})."
+  when: delete_action == 'cleanup'
+
+- name: Delete targeted composes from API
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ item }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: [200, 202, 204]
+  loop: "{{ composes_to_delete }}"
+  loop_control:
+    label: "{{ item }}"
+  when: delete_action == 'cleanup' and composes_to_delete | length > 0
+
+- name: Confirm cleanup completion
+  ansible.builtin.debug:
+    msg: "Cleaned up all selected compose run history items."
+  when: delete_action == 'cleanup'
+
+# SUB-TASK: CLEAN UP BLUEPRINTS
+- name: Fetch saved blueprints for cleanup
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: blueprints_cleanup_response
+  when: delete_action == 'cleanup_blueprints'
+
+- name: Identify blueprint IDs for cleanup
+  ansible.builtin.set_fact:
+    blueprints_to_delete: "{{ blueprints_cleanup_response.json.data | map(attribute='id') | list }}"
+  when: delete_action == 'cleanup_blueprints'
+
+- name: Display blueprint cleanup plan
+  ansible.builtin.debug:
+    msg: "Found {{ blueprints_to_delete | length }} blueprints to delete."
+  when: delete_action == 'cleanup_blueprints'
+
+- name: Delete targeted blueprints from API
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ item }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: [200, 202, 204]
+  loop: "{{ blueprints_to_delete }}"
+  loop_control:
+    label: "{{ item }}"
+  when: delete_action == 'cleanup_blueprints' and blueprints_to_delete | length > 0
+
+- name: Confirm blueprint cleanup completion
+  ansible.builtin.debug:
+    msg: "Cleaned up all selected blueprints."
+  when: delete_action == 'cleanup_blueprints'

@@ -1,0 +1,32 @@
+# Ansible retry files
+*.retry
+
+# Logs and debug files
+*.log
+*.out
+.ansible/
+tmp/
+
+# Downloaded image artifacts (ISOs, QCOWs, VMDKs, etc)
+downloads/
+*.qcow2
+*.iso
+*.vmdk
+*.vhd
+*.img
+
+# Local/test configuration overrides
+test.yaml
+test_*.yml
+test_*.yaml
+
+# Local secrets (to prevent accidental commits of plain credentials)
+group_vars/all/vault.yml
+
+# Stale backups
+backup/
+
+# IDE files
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,66 @@
+---
+# ==============================================================================
+# TRIGGER BUILD FROM BLUEPRINT AND DOWNLOAD PLAYBOOK
+# ==============================================================================
+# This playbook triggers a new image build from an existing Red Hat Insights
+# Blueprint UUID, polls the build status until it completes, and downloads the
+# resulting image artifact.
+#
+# Usage:
+#   ansible-playbook build_from_blueprint.yml \
+#     -e "blueprint_uuid=<BLUEPRINT_UUID> image_type=guest-image" \
+#     --ask-vault-pass
+#
+
+- name: Trigger Build from Blueprint and Download Image
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Target blueprint UUID to trigger a build from
+    blueprint_uuid: ""
+    # Expected image type for downloading (mappings: guest-image -> qcow2, image-installer -> iso, vsphere -> vmdk)
+    image_type: ""
+    # Polling limits
+    poll_retries: 60
+    poll_delay: 30
+
+  tasks:
+    - name: Validate blueprint UUID is provided
+      ansible.builtin.fail:
+        msg: "Please provide the blueprint_uuid variable (e.g., -e 'blueprint_uuid=<UUID>')"
+      when: blueprint_uuid | length == 0
+
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Trigger Build from Saved Blueprint
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.create
+      vars:
+        create_action: "compose_from_blueprint"
+        target_blueprint_uuid: "{{ blueprint_uuid }}"
+        target_image_type: "{{ image_type }}"
+
+    - name: Wait for Build Completion (Polling)
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "poll"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ blueprint_compose_response.json }}"
+      loop_control:
+        label: "{{ item.id }}"
+      when: blueprint_compose_response.json is defined and blueprint_compose_response.json | length > 0
+
+    - name: Download Built Artifacts
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "download"
+        target_compose_uuid: "{{ item.id }}"
+      loop: "{{ blueprint_compose_response.json }}"
+      loop_control:
+        label: "{{ item.id }}"
+      when: blueprint_compose_response.json is defined and blueprint_compose_response.json | length > 0

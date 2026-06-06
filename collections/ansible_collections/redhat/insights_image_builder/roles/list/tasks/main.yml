@@ -1,0 +1,77 @@
+---
+# Listing tasks inside redhat.insights_image_builder.list
+
+- name: List action validator
+  ansible.builtin.fail:
+    msg: "Invalid or missing list_action. Select 'distributions', 'blueprints', or 'composes'."
+  when: list_action not in ['distributions', 'blueprints', 'composes']
+
+# SUB-TASK: DISTRIBUTIONS
+- name: Fetch available distributions
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/distributions"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: distributions_response
+  when: list_action == 'distributions'
+
+- name: Display available distributions
+  ansible.builtin.debug:
+    msg: |
+      SUPPORTED RHEL DISTRIBUTIONS:
+      {% for item in distributions_response.json %}
+      * Key: {{ item.name }}
+        Description: {{ item.description }}
+      {% endfor %}
+  when: list_action == 'distributions'
+
+# SUB-TASK: BLUEPRINTS
+- name: Fetch saved blueprints
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: blueprints_response
+  when: list_action == 'blueprints'
+
+- name: Display blueprints list
+  ansible.builtin.debug:
+    msg: |
+      SAVED BLUEPRINTS:
+      {% for item in blueprints_response.json.data %}
+      * Name: {{ item.name }}
+        UUID: {{ item.id }}
+        Description: {{ item.description | default('No description') }}
+        Version: {{ item.version }}
+      {% endfor %}
+  when: list_action == 'blueprints'
+
+# SUB-TASK: COMPOSES
+- name: Fetch recent composes
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/composes"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+    status_code: 200
+  register: composes_response
+  when: list_action == 'composes'
+
+- name: Display composes status list
+  ansible.builtin.debug:
+    msg: |
+      RECENT COMPOSE RUNS:
+      {% for item in composes_response.json.data %}
+      {% set raw_type = item.request.image_requests[0].image_type | default('unknown') %}
+      {% set friendly_type = 'iso' if raw_type == 'image-installer' else ('qcow2' if raw_type == 'guest-image' else ('vmdk' if raw_type == 'vsphere' else raw_type)) %}
+      * Name: {{ item.image_name | default('Unnamed') }}
+        UUID: {{ item.id }}
+        Format: {{ raw_type }}
+        Type: {{ friendly_type }}
+        Created At: {{ item.created_at }}
+      {% endfor %}
+  when: list_action == 'composes'

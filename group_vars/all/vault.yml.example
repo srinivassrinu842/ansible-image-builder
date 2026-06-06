@@ -1,0 +1,11 @@
+---
+# Encrypted secrets. Copy this file to vault.yml and encrypt using:
+# ansible-vault encrypt group_vars/all/vault.yml
+# Enter your password when prompted.
+
+# Option A: If using your personal Customer Portal identity (highly recommended for Developer Subscriptions)
+rhsm_offline_token: "YOUR_REDHAT_OFFLINE_TOKEN_HERE"
+
+# Option B: If using a Service Account (requires Image Builder Admin roles assigned on Enterprise accounts)
+rhsm_client_id: "YOUR_SERVICE_ACCOUNT_CLIENT_ID_HERE"
+rhsm_client_secret: "YOUR_SERVICE_ACCOUNT_CLIENT_SECRET_HERE"

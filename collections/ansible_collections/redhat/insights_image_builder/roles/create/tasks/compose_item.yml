@@ -1,0 +1,42 @@
+---
+# Task file to build a single normalized image item (called from create/tasks/main.yml)
+
+- name: Trigger Image Builder compose for active formats
+  ansible.builtin.uri:
+    url: "https://console.redhat.com/api/image-builder/v1/compose"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ insights_access_token }}"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      image_name: "rhel-custom-{{ outer_item.name }}-{{ item.type }}"
+      distribution: "{{ outer_item.distribution }}"
+      image_requests:
+        - architecture: "{{ outer_item.architecture }}"
+          image_type: "{{ item.type }}"
+          upload_request:
+            type: "{{ item.upload_request.type | default('aws.s3') if item.upload_request is defined else 'aws.s3' }}"
+            options: "{{ item.upload_request.options | default({}) if item.upload_request is defined else {} }}"
+      customizations: "{{ outer_item.customizations }}"
+    status_code: 201
+  loop: "{{ outer_item.formats_list }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.type }})"
+  register: compose_responses
+
+- name: Store and display triggered compose IDs
+  ansible.builtin.set_fact:
+    active_composes: "{{ active_composes | default([]) + [{ 'id': item.json.id, 'format': item.item.type, 'name': item.item.name }] }}"
+  loop: "{{ compose_responses.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.json.id is defined
+
+- name: Display triggered builds
+  ansible.builtin.debug:
+    msg: "Triggered {{ item.name }} build. Compose ID: {{ item.id }}"
+  loop: "{{ active_composes }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: active_composes is defined

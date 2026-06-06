@@ -1,0 +1,68 @@
+---
+# ==============================================================================
+# PUBLIC CLOUD TARGET IMAGE DEFINITIONS
+# ==============================================================================
+# This file provides examples of building and automatically uploading OS images
+# directly to hyperscaler clouds (AWS, Azure, Google Cloud).
+#
+
+images:
+  # Example 1: AWS AMI Shared with Target AWS Account
+  - name: rhel-9-aws-cloud-ami
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "ami"
+    upload_request:
+      type: "aws"
+      options:
+        share_with_accounts:
+          - "123456789012"  # AWS Account ID
+    customizations:
+      packages:
+        - "awscli"
+        - "chrony"
+      services:
+        enabled:
+          - "chronyd"
+
+  # Example 2: Microsoft Azure Managed VHD Image
+  - name: rhel-9-azure-cloud-vhd
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "vhd"
+    upload_request:
+      type: "azure"
+      options:
+        tenant_id: "00000000-0000-0000-0000-000000000000"
+        subscription_id: "00000000-0000-0000-0000-000000000000"
+        resource_group: "production-images-rg"
+        hyper_v_generation: "V2"
+    customizations:
+      packages:
+        - "walinuxagent"
+      services:
+        enabled:
+          - "waagent"
+      subscription:
+        organization: 12345678
+        activation_key: "azure-activation-key"
+        insights: true
+
+  # Example 3: Google Cloud Compute Shared Image
+  - name: rhel-9-gcp-cloud-image
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "gcp"
+    upload_request:
+      type: "gcp"
+      options:
+        share_with_accounts:
+          - "user:production-admin@mycompany.com"
+          - "serviceAccount:packer-builder@myproject.iam.gserviceaccount.com"
+    customizations:
+      packages:
+        - "google-compute-engine"
+        - "google-osconfig-agent"
+      services:
+        enabled:
+          - "google-osconfig-agent"

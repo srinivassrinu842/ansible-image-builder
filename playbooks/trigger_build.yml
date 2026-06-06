@@ -1,0 +1,19 @@
+---
+- name: Trigger OS Image Composes Only
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Optional path to a definitions YAML file for multi-builds
+    definitions_file: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Trigger OS Image Composes
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.create
+      vars:
+        create_action: "compose"

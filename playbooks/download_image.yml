@@ -1,0 +1,29 @@
+---
+- name: Check Status and Download Completed Image Build
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    # Pass variables: ansible-playbook download_image.yml -e "compose_uuid=uuid1,uuid2"
+    compose_uuid: ""
+
+  tasks:
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Validate compose UUID is provided
+      ansible.builtin.fail:
+        msg: "Please provide a compose_uuid variable (e.g. -e 'compose_uuid=<UUID>')"
+      when: compose_uuid | length == 0
+
+    - name: Download Build Runs
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "download"
+        target_compose_uuid: "{{ item | trim }}"
+      loop: "{{ compose_uuid.split(',') }}"
+      loop_control:
+        label: "{{ item | trim }}"
+      when: compose_uuid | length > 0

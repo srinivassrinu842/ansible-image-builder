@@ -1,0 +1,69 @@
+---
+# ==============================================================================
+# STANDARD IMAGE DEFINITIONS EXAMPLE
+# ==============================================================================
+# This file provides examples of standard OS partitions, package customizations,
+# and system locales for virtualization and virtualization hosts.
+#
+
+# Global reusable filesystem partitions
+filesystems:
+  base_server:
+    - mountpoint: /
+      min_size: 10737418240  # 10 GB
+    - mountpoint: /tmp
+      min_size: 2147483648   # 2 GB
+    - mountpoint: /var
+      min_size: 5368709120   # 5 GB
+    - mountpoint: /home
+      min_size: 2147483648   # 2 GB
+
+# Custom package sets
+packages:
+  diagnostic_tools:
+    - jq
+    - sysstat
+    - tcpdump
+    - bind-utils
+    - lsof
+  web_stack:
+    - httpd
+    - mariadb-server
+    - php
+    - php-fpm
+
+# Definitions of images to build
+images:
+  # Example 1: Minimal RHEL 9 virtualization image (QCOW2)
+  - name: rhel-9-minimal-virtualization
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "guest-image"
+    customizations:
+      timezone:
+        timezone: "UTC"
+      packages: "{{ packages.diagnostic_tools }}"
+      services:
+        enabled:
+          - "sshd"
+          - "chronyd"
+
+  # Example 2: RHEL 9 LAMP Stack VM for VMware vSphere (VMDK)
+  - name: rhel-9-lamp-vmware
+    distribution: "rhel-94"
+    architecture: "x86_64"
+    image_type: "vsphere"
+    customizations:
+      filesystem: "{{ filesystems.base_server }}"
+      packages: "{{ packages.diagnostic_tools + packages.web_stack }}"
+      services:
+        enabled:
+          - "httpd"
+          - "mariadb"
+          - "sshd"
+      timezone:
+        timezone: "Europe/London"
+      locale:
+        keyboard: "us"
+        languages:
+          - "en_US.UTF-8"
