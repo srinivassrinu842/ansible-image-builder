@@ -28,7 +28,7 @@ images:
         - name: "admin"
           groups:
             - "wheel"
-          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx admin@example.com"
 
   - name: local-standard-iso
     distribution: "rhel-94"
@@ -44,7 +44,7 @@ images:
         - name: "admin"
           groups:
             - "wheel"
-          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx admin@example.com"
 
   - name: local-standard-vmdk
     distribution: "rhel-94"
@@ -60,7 +60,7 @@ images:
         - name: "admin"
           groups:
             - "wheel"
-          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDEYj+yCTfcHnx9hRfzCsQFkua4U0WHH94rHuDdf35cGZ9BK1o6F1fBx0pmovC7wx2MlZRsgTvXxhjX6VxrgscH/HNlWVTicw6PBFzk0Ks7OJPZlZ0UYJI39kXh3Y5uFn6Fe7nKO1juePNk5JOB0c+iFmv6/hUkaaN0swxF+flm77pdUvSDyjlt9UcUG/eLU1uYkCDbCd6WfuUFRYnPaiVkVEBo7H4M+LTivE3/b+QmZ9riJD73hXEOBwxOO5jtrZfGbYhCSEs36cqP6DTWuyw+wY2roFc+o9P+BYZpsobNTl6mCYFGuBPmE9I7NfS1Gdssk63q0tzUpsMox0OSWX0v sreenichenna@mac-3.tail65912.ts.net"
+          ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx admin@example.com"
 
 
 # ------------------------------------------------------------------------------
