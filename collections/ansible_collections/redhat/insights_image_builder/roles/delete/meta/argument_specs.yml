@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: Delete blueprints or cleanup compose histories.
+    description: Deletes specific blueprints or composes, or runs general history cleanup filters.
+    options:
+      delete_action:
+        type: str
+        required: true
+        choices:
+          - "blueprint"
+          - "compose"
+          - "cleanup"
+          - "cleanup_blueprints"
+        description: The deletion or cleanup action to execute.
+      target_blueprint_uuid:
+        type: str
+        required: false
+        description: UUID of target blueprint (or comma-separated list of UUIDs) to delete.
+      target_compose_uuid:
+        type: str
+        required: false
+        description: UUID of target compose (or comma-separated list of UUIDs) to delete.
+      cleanup_filter:
+        type: str
+        required: false
+        default: "failed"
+        choices:
+          - "failed"
+          - "all"
+        description: Filters compose histories to target for removal.

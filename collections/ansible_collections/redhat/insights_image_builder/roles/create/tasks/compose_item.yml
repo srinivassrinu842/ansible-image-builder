@@ -1,7 +1,7 @@
 ---
 # Task file to build a single normalized image item (called from create/tasks/main.yml)
 
-- name: Trigger Image Builder compose for active formats
+- name: compose_item | Trigger Image Builder compose for active formats
   ansible.builtin.uri:
     url: "https://console.redhat.com/api/image-builder/v1/compose"
     method: POST
@@ -25,7 +25,7 @@
     label: "{{ item.name }} ({{ item.type }})"
   register: compose_responses
 
-- name: Store and display triggered compose IDs
+- name: compose_item | Store and display triggered compose IDs
   ansible.builtin.set_fact:
     active_composes: "{{ active_composes | default([]) + [{ 'id': item.json.id, 'format': item.item.type, 'name': item.item.name }] }}"
   loop: "{{ compose_responses.results }}"
@@ -33,7 +33,7 @@
     label: "{{ item.item.name }}"
   when: item.json.id is defined
 
-- name: Display triggered builds
+- name: compose_item | Display triggered builds
   ansible.builtin.debug:
     msg: "Triggered {{ item.name }} build. Compose ID: {{ item.id }}"
   loop: "{{ active_composes }}"

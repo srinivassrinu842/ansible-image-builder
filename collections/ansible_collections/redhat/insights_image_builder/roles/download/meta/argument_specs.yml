@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: Poll build progress and download images/blueprints.
+    description: Polls long-running build composition states, downloads completed images, or saves blueprint configurations.
+    options:
+      download_action:
+        type: str
+        required: true
+        choices:
+          - "poll"
+          - "download"
+          - "blueprint"
+        description: Polling or download action to execute.
+      target_compose_uuid:
+        type: str
+        required: false
+        description: Target compose UUID to poll or download.
+      target_image_type:
+        type: str
+        required: false
+        description: Format type matching parameter for resolution.
+      target_blueprint_uuid:
+        type: str
+        required: false
+        description: Target blueprint UUID to download configuration for.
+      download_destination:
+        type: str
+        required: false
+        default: "/Users/sreenichenna/.gemini/antigravity/scratch/ansible-image-builder/downloads"
+        description: Destination folder where files will be saved.

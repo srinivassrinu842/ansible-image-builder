@@ -1,5 +1,11 @@
 ---
-- name: Orchestrate RHEL Image Build Lifecycle (Trigger, Poll, Download)
+# ==============================================================================
+# ORCHESTRATE RHEL OS IMAGE BUILD PLAYBOOK (PARALLEL EXECUTION)
+# ==============================================================================
+# This playbook automates triggering, status polling, and local download.
+# It uses Ansible's native host forks to poll and download images concurrently.
+
+- name: Trigger OS Image Composes
   hosts: localhost
   gather_facts: false
 
@@ -18,24 +24,35 @@
       vars:
         create_action: "compose"
 
+    - name: Add active builds as temporary hosts for parallel execution
+      ansible.builtin.add_host:
+        name: "{{ item.name | replace(' ', '-') }}"
+        ansible_host: localhost
+        ansible_connection: local
+        download_target_uuid: "{{ item.id }}"
+        image_format: "{{ item.format }}"
+      loop: "{{ active_composes | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+
+- name: Poll and Download Built Images in Parallel
+  hosts: all:!localhost
+  strategy: free
+  gather_facts: false
+  vars:
+    insights_access_token: "{{ hostvars['localhost']['insights_access_token'] | default('') }}"
+  tasks:
     - name: Poll Build Progress
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.download
       vars:
         download_action: "poll"
-        target_compose_uuid: "{{ item.id }}"
-      loop: "{{ active_composes }}"
-      loop_control:
-        label: "{{ item.name }} ({{ item.id }})"
-      when: active_composes is defined and active_composes | length > 0
+        target_compose_uuid: "{{ download_target_uuid }}"
 
-    - name: Download Completed Images
+    - name: Download Completed Image
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.download
       vars:
         download_action: "download"
-        target_compose_uuid: "{{ item.id }}"
-      loop: "{{ active_composes }}"
-      loop_control:
-        label: "{{ item.name }} ({{ item.id }})"
-      when: active_composes is defined and active_composes | length > 0
+        target_compose_uuid: "{{ download_target_uuid }}"
+        target_image_type: "{{ image_format }}"

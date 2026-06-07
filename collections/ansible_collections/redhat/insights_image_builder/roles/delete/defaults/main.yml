@@ -1,0 +1,15 @@
+---
+# Defaults for delete role
+
+# The cleanup or deletion action to execute.
+# Options: 'blueprint', 'compose', 'cleanup', 'cleanup_blueprints'
+delete_action: "cleanup"
+
+# UUID of target blueprint (or comma-separated list of UUIDs) to delete
+# target_blueprint_uuid: ""
+
+# UUID of target compose (or comma-separated list of UUIDs) to delete
+# target_compose_uuid: ""
+
+# Filter criteria for compose cleanup. Options: 'failed', 'all'
+cleanup_filter: "failed"

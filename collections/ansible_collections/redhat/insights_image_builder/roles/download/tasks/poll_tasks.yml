@@ -3,11 +3,11 @@
 # This file is included iteratively to refresh authentication credentials
 # during long-running image build compositions.
 
-- name: Refresh token before poll chunk
+- name: poll_tasks | Refresh token before poll chunk
   ansible.builtin.include_role:
     name: redhat.insights_image_builder.auth
 
-- name: Poll status for compose {{ target_compose_uuid }} (Chunk {{ chunk_index }})
+- name: poll_tasks | Poll status for compose {{ target_compose_uuid }} (Chunk {{ chunk_index }})
   ansible.builtin.uri:
     url: "https://console.redhat.com/api/image-builder/v1/composes/{{ target_compose_uuid }}"
     method: GET
@@ -25,7 +25,7 @@
   delay: 30
   ignore_errors: true
 
-- name: Set compose finished fact
+- name: poll_tasks | Set compose finished fact
   ansible.builtin.set_fact:
     compose_finished: true
     last_poll_response: "{{ poll_response }}"

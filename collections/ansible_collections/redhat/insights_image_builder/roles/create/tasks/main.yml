@@ -12,6 +12,9 @@
     file: "{{ definitions_file }}"
   when: create_action in ['compose', 'blueprint_lifecycle'] and definitions_file is defined and definitions_file | length > 0
 
+# Note: This Jinja2 loop parses the 'images' list provided by group_vars or a definitions file,
+# sets defaults for optional parameters (architecture, customizations, and upload type),
+# and structures the configuration into a normalized list format for uniform lifecycle processing.
 - name: Normalize single or multi-build configurations
   ansible.builtin.set_fact:
     normalized_images: >-
@@ -45,7 +48,7 @@
   when: create_action in ['compose', 'blueprint_lifecycle'] and (images is not defined or images | length == 0)
 
 - name: Trigger OS Image Composes in loop
-  ansible.builtin.include_tasks: compose_item.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/compose_item.yml"
   loop: "{{ normalized_images }}"
   loop_control:
     loop_var: outer_item
@@ -114,7 +117,7 @@
   when: create_action == 'create_blueprint' and blueprint_creation_response.json is defined
 
 - name: Create Saved Blueprint, Trigger Build and Download in loop
-  ansible.builtin.include_tasks: blueprint_lifecycle_item.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/blueprint_lifecycle_item.yml"
   loop: "{{ normalized_images }}"
   loop_control:
     loop_var: outer_item

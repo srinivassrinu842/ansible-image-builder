@@ -5,10 +5,10 @@
 
   vars:
     # Action options: list_composes, delete_compose, cleanup_composes
-    # To delete: ansible-playbook manage_composes.yml -e "action=delete_compose compose_uuid=<UUID>"
-    # To cleanup failed: ansible-playbook manage_composes.yml -e "action=cleanup_composes"
-    # To cleanup all: ansible-playbook manage_composes.yml -e "action=cleanup_composes filter=all"
-    action: "list_composes"
+    # To delete single/multiple: ansible-playbook manage_composes.yml -e "manage_action=delete_compose compose_uuid=uuid1,uuid2"
+    # To cleanup failed: ansible-playbook manage_composes.yml -e "manage_action=cleanup_composes"
+    # To cleanup all: ansible-playbook manage_composes.yml -e "manage_action=cleanup_composes filter=all"
+    manage_action: "list_composes"
     compose_uuid: ""
     filter: "failed"
 
@@ -22,7 +22,7 @@
         name: redhat.insights_image_builder.list
       vars:
         list_action: "composes"
-      when: action == 'list_composes'
+      when: manage_action == 'list_composes'
 
     - name: Delete Specific Compose Run
       ansible.builtin.include_role:
@@ -30,7 +30,7 @@
       vars:
         delete_action: "compose"
         target_compose_uuid: "{{ compose_uuid }}"
-      when: action == 'delete_compose'
+      when: manage_action == 'delete_compose'
 
     - name: Clean Up History
       ansible.builtin.include_role:
@@ -38,4 +38,4 @@
       vars:
         delete_action: "cleanup"
         cleanup_filter: "{{ filter }}"
-      when: action == 'cleanup_composes'
+      when: manage_action == 'cleanup_composes'

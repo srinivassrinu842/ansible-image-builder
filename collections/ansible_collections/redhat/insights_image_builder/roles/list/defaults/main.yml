@@ -1,0 +1,6 @@
+---
+# Defaults for list role
+
+# The list action to execute.
+# Options: 'distributions', 'blueprints', 'composes'
+list_action: "distributions"

@@ -1,53 +1,58 @@
 ---
 # ==============================================================================
-# MULTIPLE OS IMAGE BUILD BUILDER PLAYBOOK
+# MULTIPLE OS IMAGE BUILD PLAYBOOK (PARALLEL EXECUTION EXAMPLE)
 # ==============================================================================
-# This playbook demonstrates how to load image definitions from YAML files
-# and trigger multiple OS image builds sequentially on Red Hat Insights.
-#
-# Usage:
-#   ansible-playbook examples/playbooks/build_multiple.yml \
-#     -e "definitions_file=examples/definitions/standard.yml" \
-#     --ask-vault-pass
-#
+# This example playbook shows how to trigger, poll, and download multiple
+# image composes concurrently from a declarative YAML definition file.
 
-- name: Build Multiple OS Images from Definitions List
+- name: Trigger Multiple OS Image Builds
   hosts: localhost
   gather_facts: false
 
   vars:
-    # Path to the definition YAML file (can be overridden on command line)
-    definitions_file: "../definitions/standard.yml"
+    # Path to the definitions file (can be overridden on command line)
+    definitions_file: "{{ playbook_dir }}/../definitions/standard.yml"
 
   tasks:
-    - name: Load image definitions from file
-      ansible.builtin.include_vars:
-        file: "{{ definitions_file }}"
-
-    - name: Fail if no images are defined
-      ansible.builtin.fail:
-        msg: "No image definitions found in the target file!"
-      when: images is not defined or (images | length == 0)
-
     - name: Authenticate with Red Hat Portal
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.auth
 
-    - name: Trigger Builds Loop
+    - name: Trigger OS Image Composes in Loop
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.create
       vars:
         create_action: "compose"
-        image_distribution: "{{ outer_item.distribution }}"
-        image_architecture: "{{ outer_item.architecture | default('x86_64') }}"
-        image_name_suffix: "{{ outer_item.name }}"
-        image_customizations: "{{ outer_item.customizations | default({}) }}"
-        image_formats:
-          - name: "{{ outer_item.name }}"
-            type: "{{ outer_item.image_type }}"
-            upload_type: "{{ (outer_item.upload_request.type) if (outer_item.upload_request is defined) else 'aws.s3' }}"
-            upload_options: "{{ (outer_item.upload_request.options) if (outer_item.upload_request is defined) else {} }}"
-      loop: "{{ images }}"
+
+    - name: Add active builds as temporary hosts for parallel execution
+      ansible.builtin.add_host:
+        name: "{{ item.name | replace(' ', '-') }}"
+        ansible_host: localhost
+        ansible_connection: local
+        download_target_uuid: "{{ item.id }}"
+        image_format: "{{ item.format }}"
+      loop: "{{ active_composes | default([]) }}"
       loop_control:
-        loop_var: outer_item
-        label: "{{ outer_item.name }} ({{ outer_item.image_type }})"
+        label: "{{ item.name }} ({{ item.id }})"
+
+- name: Poll and Download Built Images in Parallel
+  hosts: all:!localhost
+  strategy: free
+  gather_facts: false
+  vars:
+    insights_access_token: "{{ hostvars['localhost']['insights_access_token'] | default('') }}"
+  tasks:
+    - name: Poll Build Progress
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "poll"
+        target_compose_uuid: "{{ download_target_uuid }}"
+
+    - name: Download Completed Image
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.download
+      vars:
+        download_action: "download"
+        target_compose_uuid: "{{ download_target_uuid }}"
+        target_image_type: "{{ image_format }}"

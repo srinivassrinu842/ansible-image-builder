@@ -4,9 +4,15 @@ This directory contains a complete, production-grade Ansible Collection named **
 
 It is structured strictly in accordance with Red Hat's Ansible Collection conventions and uses **certified core modules** to interact with the API endpoints.
 
+## Features & Parallel Orchestration
+
+*   **Concurrency by Default**: Status polling and image downloading tasks run **in parallel** using Ansible's native host orchestration engine. When building multiple images, they will poll concurrently and download immediately upon individual completion (no sequential waiting).
+*   **Zero Warning Execution**: Structured to run cleanly with zero inventory parsing warnings or reserved variable collisions.
+
 ## Directory Structure
 
-*   `ansible.cfg` — Local configuration defining collection resolution paths.
+*   `ansible.cfg` — Local configuration defining collection resolution paths and default YAML output callbacks.
+*   `hosts` — Minimal local inventory file mapping `localhost` to suppress Ansible parser warnings.
 *   `group_vars/all/` — **(Production Standard)** Global variables and credentials. Ansible loads these automatically for all hosts:
     *   `vars.yml` — Decoupled build profile templates (Minimal S3, AWS AMI, Azure VHD, GCP Google Compute).
     *   `vault.yml` — Encrypted credentials (user offline token or service account keys).
@@ -99,17 +105,18 @@ ansible-playbook download_image.yml -e "compose_uuid=uuid1,uuid2" --ask-vault-pa
 
 ### List Saved Blueprints
 ```bash
-ansible-playbook manage_blueprints.yml -e "action=list_blueprints" --ask-vault-pass
+ansible-playbook manage_blueprints.yml -e "manage_action=list_blueprints" --ask-vault-pass
 ```
 
-### Delete a Blueprint
+### Delete Saved Blueprint(s)
+Supports a single UUID or a comma-separated list of UUIDs:
 ```bash
-ansible-playbook manage_blueprints.yml -e "action=delete_blueprint blueprint_uuid=<UUID>" --ask-vault-pass
+ansible-playbook manage_blueprints.yml -e "manage_action=delete_blueprint blueprint_uuid=uuid1,uuid2" --ask-vault-pass
 ```
 
 ### Clean Up Blueprints
 ```bash
-ansible-playbook manage_blueprints.yml -e "action=cleanup_blueprints" --ask-vault-pass
+ansible-playbook manage_blueprints.yml -e "manage_action=cleanup_blueprints" --ask-vault-pass
 ```
 
 ### Download Saved Blueprint Configuration JSON
@@ -120,17 +127,18 @@ ansible-playbook download_blueprint.yml -e "blueprint_uuid=<BLUEPRINT_UUID>" --a
 
 ### List Recent Build Composes
 ```bash
-ansible-playbook manage_composes.yml --ask-vault-pass
+ansible-playbook manage_composes.yml -e "manage_action=list_composes" --ask-vault-pass
 ```
 
-### Delete a Compose Run
+### Delete Compose Run(s)
+Supports a single UUID or a comma-separated list of UUIDs:
 ```bash
-ansible-playbook manage_composes.yml -e "action=delete_compose compose_uuid=<UUID>" --ask-vault-pass
+ansible-playbook manage_composes.yml -e "manage_action=delete_compose compose_uuid=uuid1,uuid2" --ask-vault-pass
 ```
 
 ### Clean Up Composes History
 ```bash
-ansible-playbook manage_composes.yml -e "action=cleanup_composes" --ask-vault-pass
+ansible-playbook manage_composes.yml -e "manage_action=cleanup_composes" --ask-vault-pass
 ```
 
 ---

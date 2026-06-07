@@ -14,7 +14,7 @@
   when: download_action == 'poll'
 
 - name: Poll compose status in chunks of 5 minutes to prevent token timeout
-  ansible.builtin.include_tasks: poll_tasks.yml
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/poll_tasks.yml"
   loop: "{{ range(1, 13) | list }}"
   loop_control:
     loop_var: chunk_index
@@ -57,24 +57,26 @@
     path: "{{ download_destination }}"
     state: directory
     mode: '0755'
-  when: download_url is defined and download_url | length > 0
+  when: download_action == 'download' and download_url is defined and download_url | length > 0
 
 - name: Determine dynamic file name and extension
   ansible.builtin.set_fact:
     resolved_image_name: >-
-      {%- set raw_name = compose_details_response.json.image_name | default(compose_details_response.json.request.image_name | default('rhel-custom')) -%}
+      {%- set raw_name = compose_details_response.json.image_name | default(compose_details_response.json.request.image_name | default('rhel-custom', true), true) -%}
       {{- raw_name | replace(' ', '-') | replace('/', '-') | trim -}}
     resolved_image_ext: >-
-      {%- set raw_format = target_image_type if (target_image_type is defined and target_image_type | length > 0) else (compose_details_response.json.request.image_requests[0].image_type | default('guest-image')) -%}
+      {%- set raw_format = target_image_type if (target_image_type is defined and target_image_type | length > 0) else (compose_details_response.json.request.image_requests[0].image_type | default('guest-image', true)) -%}
       {%- set ext = 'iso' if raw_format == 'image-installer' else ('qcow2' if raw_format == 'guest-image' else ('vmdk' if raw_format == 'vsphere' else raw_format)) -%}
       {{- ext | trim -}}
+  when: download_action == 'download'
 
 - name: Download built artifact
   ansible.builtin.get_url:
     url: "{{ download_url }}"
     dest: "{{ download_destination }}/{{ resolved_image_name }}-{{ target_compose_uuid }}.{{ resolved_image_ext }}"
     mode: '0644'
-  when: download_url is defined and download_url | length > 0
+    timeout: 300
+  when: download_action == 'download' and download_url is defined and download_url | length > 0
 
 - name: Report download status if skipped
   ansible.builtin.debug:

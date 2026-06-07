@@ -1,0 +1,38 @@
+---
+# Defaults for create role
+
+# The specific creation action to execute.
+# Options: 'compose', 'compose_from_blueprint', 'create_blueprint', 'blueprint_lifecycle'
+create_action: "compose"
+
+# Optional path to a definitions YAML file defining the images to build.
+definitions_file: ""
+
+# Target blueprint UUID required when create_action is 'compose_from_blueprint'
+# target_blueprint_uuid: ""
+
+# List of image formats to compile (comma-separated, e.g., 'guest-image,image-installer')
+# target_image_type: ""
+
+# Name of the blueprint to create in the console (required when create_action is 'create_blueprint')
+# target_blueprint_name: ""
+
+# Description of the blueprint
+target_blueprint_description: "Created via Ansible"
+
+# Target OS distribution for saved blueprints
+image_distribution: "rhel-94"
+
+# Target CPU architecture
+image_architecture: "x86_64"
+
+# List of targets for new blueprints
+# Example:
+# image_formats:
+#   - type: "guest-image"
+#     upload_type: "aws.s3"
+#     upload_options: {}
+image_formats: []
+
+# Customize packages, users, and services for new blueprints
+image_customizations: {}

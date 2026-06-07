@@ -1,0 +1,18 @@
+---
+# Defaults for download role
+
+# The download or polling action to execute.
+# Options: 'poll', 'download', 'blueprint'
+download_action: "poll"
+
+# The compose UUID to check status or download (or comma-separated list of UUIDs)
+# target_compose_uuid: ""
+
+# Target image type format for file name resolution matching
+target_image_type: ""
+
+# Target blueprint UUID to fetch and download blueprint JSON spec
+# target_blueprint_uuid: ""
+
+# Directory path where images or blueprints will be saved locally
+download_destination: "/Users/sreenichenna/.gemini/antigravity/scratch/ansible-image-builder/downloads"

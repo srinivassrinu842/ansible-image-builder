@@ -1,0 +1,14 @@
+---
+argument_specs:
+  main:
+    short_description: Retrieve metadata tables from Red Hat Portal APIs.
+    description: Retrieves lists of supported distributions, saved blueprints, or recent compose builds.
+    options:
+      list_action:
+        type: str
+        required: true
+        choices:
+          - "distributions"
+          - "blueprints"
+          - "composes"
+        description: List action category to execute.

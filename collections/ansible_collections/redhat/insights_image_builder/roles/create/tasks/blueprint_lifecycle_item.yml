@@ -1,7 +1,7 @@
 ---
 # Task file to handle saving blueprint and triggering compose for a single normalized image
 
-- name: Create saved blueprint in Console
+- name: blueprint_lifecycle_item | Create saved blueprint in Console
   ansible.builtin.uri:
     url: "https://console.redhat.com/api/image-builder/v1/blueprints"
     method: POST
@@ -23,11 +23,11 @@
     status_code: 201
   register: blueprint_creation_response
 
-- name: Display created blueprint details
+- name: blueprint_lifecycle_item | Display created blueprint details
   ansible.builtin.debug:
     msg: "Successfully created/saved blueprint '{{ outer_item.name }}'. Blueprint UUID: {{ blueprint_creation_response.json.id }}"
 
-- name: Trigger Build compose from newly saved Blueprint
+- name: blueprint_lifecycle_item | Trigger Build compose from newly saved Blueprint
   ansible.builtin.uri:
     url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ blueprint_creation_response.json.id }}/compose"
     method: POST
@@ -39,7 +39,7 @@
     status_code: 201
   register: blueprint_compose_response
 
-- name: Store and display triggered compose IDs
+- name: blueprint_lifecycle_item | Store and display triggered compose IDs
   ansible.builtin.set_fact:
     active_composes: "{{ active_composes | default([]) + [{ 'id': item.id, 'format': outer_item.formats_list[0].type, 'name': outer_item.name }] }}"
   loop: "{{ blueprint_compose_response.json }}"

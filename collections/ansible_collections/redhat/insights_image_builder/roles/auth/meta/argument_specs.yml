@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Authenticate with Red Hat Portal SSO services.
+    description: Authenticates with Red Hat SSO using either a user Offline Token or Client ID credentials.
+    options:
+      rhsm_offline_token:
+        type: str
+        required: false
+        default: ""
+        description: Red Hat Portal customer offline token.
+      rhsm_client_id:
+        type: str
+        required: false
+        default: ""
+        description: Service Account Client ID.
+      rhsm_client_secret:
+        type: str
+        required: false
+        default: ""
+        description: Service Account Client Secret.

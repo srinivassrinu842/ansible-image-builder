@@ -1,18 +1,12 @@
 ---
 # ==============================================================================
-# TRIGGER BUILD FROM BLUEPRINT AND DOWNLOAD PLAYBOOK
+# TRIGGER BUILD FROM BLUEPRINT AND DOWNLOAD PLAYBOOK (PARALLEL EXECUTION)
 # ==============================================================================
 # This playbook triggers a new image build from an existing Red Hat Insights
-# Blueprint UUID, polls the build status until it completes, and downloads the
+# Blueprint UUID, polls the build status concurrently, and downloads the
 # resulting image artifact.
-#
-# Usage:
-#   ansible-playbook build_from_blueprint.yml \
-#     -e "blueprint_uuid=<BLUEPRINT_UUID> image_type=guest-image" \
-#     --ask-vault-pass
-#
 
-- name: Trigger Build from Blueprint and Download Image
+- name: Trigger Build from Blueprint
   hosts: localhost
   gather_facts: false
 
@@ -21,9 +15,6 @@
     blueprint_uuid: ""
     # Expected image type for downloading (mappings: guest-image -> qcow2, image-installer -> iso, vsphere -> vmdk)
     image_type: ""
-    # Polling limits
-    poll_retries: 60
-    poll_delay: 30
 
   tasks:
     - name: Validate blueprint UUID is provided
@@ -43,24 +34,35 @@
         target_blueprint_uuid: "{{ blueprint_uuid }}"
         target_image_type: "{{ image_type }}"
 
-    - name: Wait for Build Completion (Polling)
+    - name: Add active blueprint compose builds as temporary hosts
+      ansible.builtin.add_host:
+        name: "blueprint-build-{{ item.id }}"
+        ansible_host: localhost
+        ansible_connection: local
+        download_target_uuid: "{{ item.id }}"
+        image_format: "{{ image_type }}"
+      loop: "{{ blueprint_compose_response.json | default([]) }}"
+      loop_control:
+        label: "{{ item.id }}"
+
+- name: Poll and Download Built Blueprint Images in Parallel
+  hosts: all:!localhost
+  strategy: free
+  gather_facts: false
+  vars:
+    insights_access_token: "{{ hostvars['localhost']['insights_access_token'] | default('') }}"
+  tasks:
+    - name: Poll Build Progress
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.download
       vars:
         download_action: "poll"
-        target_compose_uuid: "{{ item.id }}"
-      loop: "{{ blueprint_compose_response.json }}"
-      loop_control:
-        label: "{{ item.id }}"
-      when: blueprint_compose_response.json is defined and blueprint_compose_response.json | length > 0
+        target_compose_uuid: "{{ download_target_uuid }}"
 
-    - name: Download Built Artifacts
+    - name: Download Completed Image
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.download
       vars:
         download_action: "download"
-        target_compose_uuid: "{{ item.id }}"
-      loop: "{{ blueprint_compose_response.json }}"
-      loop_control:
-        label: "{{ item.id }}"
-      when: blueprint_compose_response.json is defined and blueprint_compose_response.json | length > 0
+        target_compose_uuid: "{{ download_target_uuid }}"
+        target_image_type: "{{ image_format }}"

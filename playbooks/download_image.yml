@@ -1,5 +1,11 @@
 ---
-- name: Check Status and Download Completed Image Build
+# ==============================================================================
+# DOWNLOAD COMPLETED IMAGES PLAYBOOK (PARALLEL EXECUTION)
+# ==============================================================================
+# This playbook queries and downloads one or more existing completed image builds
+# in parallel using Ansible's native host forks and free execution strategy.
+
+- name: Prepare Image Downloads
   hosts: localhost
   gather_facts: false
 
@@ -8,22 +14,35 @@
     compose_uuid: ""
 
   tasks:
-    - name: Authenticate with Red Hat Portal
-      ansible.builtin.include_role:
-        name: redhat.insights_image_builder.auth
-
     - name: Validate compose UUID is provided
       ansible.builtin.fail:
         msg: "Please provide a compose_uuid variable (e.g. -e 'compose_uuid=<UUID>')"
       when: compose_uuid | length == 0
 
-    - name: Download Build Runs
+    - name: Authenticate with Red Hat Portal
+      ansible.builtin.include_role:
+        name: redhat.insights_image_builder.auth
+
+    - name: Add target composes as temporary hosts for parallel execution
+      ansible.builtin.add_host:
+        name: "download-{{ item | trim }}"
+        ansible_host: localhost
+        ansible_connection: local
+        download_target_uuid: "{{ item | trim }}"
+      loop: "{{ compose_uuid.split(',') }}"
+      loop_control:
+        label: "{{ item | trim }}"
+
+- name: Download Built Images in Parallel
+  hosts: all:!localhost
+  strategy: free
+  gather_facts: false
+  vars:
+    insights_access_token: "{{ hostvars['localhost']['insights_access_token'] | default('') }}"
+  tasks:
+    - name: Download Completed Image
       ansible.builtin.include_role:
         name: redhat.insights_image_builder.download
       vars:
         download_action: "download"
-        target_compose_uuid: "{{ item | trim }}"
-      loop: "{{ compose_uuid.split(',') }}"
-      loop_control:
-        label: "{{ item | trim }}"
-      when: compose_uuid | length > 0
+        target_compose_uuid: "{{ download_target_uuid }}"

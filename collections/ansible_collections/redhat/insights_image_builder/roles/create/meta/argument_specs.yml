@@ -1,0 +1,58 @@
+---
+argument_specs:
+  main:
+    short_description: Trigger and compile RHEL OS Image composes or blueprints.
+    description: Creates saved blueprints, runs compose builds from blueprints, or triggers standalone image compositions.
+    options:
+      create_action:
+        type: str
+        required: true
+        choices:
+          - "compose"
+          - "compose_from_blueprint"
+          - "create_blueprint"
+          - "blueprint_lifecycle"
+        description: The creation action to execute.
+      definitions_file:
+        type: str
+        required: false
+        default: ""
+        description: Optional path to a definitions YAML file defining image specifications.
+      target_blueprint_uuid:
+        type: str
+        required: false
+        description: Blueprint UUID when action is 'compose_from_blueprint'.
+      target_image_type:
+        type: str
+        required: false
+        description: Target image type formats list (comma-separated).
+      target_blueprint_name:
+        type: str
+        required: false
+        description: Name of blueprint to save.
+      target_blueprint_description:
+        type: str
+        required: false
+        default: "Created via Ansible"
+        description: Blueprint description metadata.
+      image_distribution:
+        type: str
+        required: false
+        default: "rhel-94"
+        description: OS distribution name key.
+      image_architecture:
+        type: str
+        required: false
+        default: "x86_64"
+        description: Hardware target architecture.
+      image_formats:
+        type: list
+        elements: dict
+        required: false
+        default: []
+        description: Formats, uploads, and options configuration dict.
+      image_customizations:
+        type: dict
+        required: false
+        default: {}
+        description: Packages, users, and services customizations dict.

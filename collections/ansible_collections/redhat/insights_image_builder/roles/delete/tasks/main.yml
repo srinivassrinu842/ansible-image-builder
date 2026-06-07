@@ -14,16 +14,22 @@
 
 - name: Delete blueprint from API
   ansible.builtin.uri:
-    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ target_blueprint_uuid }}"
+    url: "https://console.redhat.com/api/image-builder/v1/blueprints/{{ item | trim }}"
     method: DELETE
     headers:
       Authorization: "Bearer {{ insights_access_token }}"
     status_code: [200, 202, 204]
+  loop: "{{ target_blueprint_uuid.split(',') }}"
+  loop_control:
+    label: "{{ item | trim }}"
   when: delete_action == 'blueprint'
 
 - name: Confirm blueprint deletion
   ansible.builtin.debug:
-    msg: "Blueprint {{ target_blueprint_uuid }} has been successfully deleted."
+    msg: "Blueprint {{ item | trim }} has been successfully deleted."
+  loop: "{{ target_blueprint_uuid.split(',') }}"
+  loop_control:
+    label: "{{ item | trim }}"
   when: delete_action == 'blueprint'
 
 # SUB-TASK: DELETE COMPOSE
@@ -34,16 +40,22 @@
 
 - name: Delete compose run from API
   ansible.builtin.uri:
-    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ target_compose_uuid }}"
+    url: "https://console.redhat.com/api/image-builder/v1/composes/{{ item | trim }}"
     method: DELETE
     headers:
       Authorization: "Bearer {{ insights_access_token }}"
     status_code: [200, 202, 204]
+  loop: "{{ target_compose_uuid.split(',') }}"
+  loop_control:
+    label: "{{ item | trim }}"
   when: delete_action == 'compose'
 
 - name: Confirm compose deletion
   ansible.builtin.debug:
-    msg: "Compose run {{ target_compose_uuid }} has been successfully deleted/removed."
+    msg: "Compose run {{ item | trim }} has been successfully deleted/removed."
+  loop: "{{ target_compose_uuid.split(',') }}"
+  loop_control:
+    label: "{{ item | trim }}"
   when: delete_action == 'compose'
 
 # SUB-TASK: CLEAN UP COMPOSES
